@@ -42,6 +42,15 @@ class Database:
                 row = cursor.fetchone()
         return dict(zip(("lamin", "lamax", "lomin", "lomax"), row)) if row else None
 
+    def save_bounds(self, name: str, bounds: dict[str, float]) -> None:
+        """Сохраняет найденные границы для повторного использования."""
+        with psycopg2.connect(**self.config) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    INSERT INTO countries (name, lamin, lamax, lomin, lomax)
+                    VALUES (%s, %s, %s, %s, %s) ON CONFLICT (name) DO NOTHING
+                """, (name, bounds["lamin"], bounds["lamax"], bounds["lomin"], bounds["lomax"]))
+
     def save_snapshot(self, snapshot: dict[str, tuple[dict[str, float], list[tuple]]]) -> None:
         """Заменяет выборку целиком в одной транзакции после успешных запросов."""
         with psycopg2.connect(**self.config) as connection:
