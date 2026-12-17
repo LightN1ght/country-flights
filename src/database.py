@@ -42,6 +42,18 @@ class Database:
                 row = cursor.fetchone()
         return dict(zip(("lamin", "lamax", "lomin", "lomax"), row)) if row else None
 
+    def save_bounds(self, name: str, bounds: dict[str, float]) -> None:
+        """Сохраняет найденные границы для повторного использования."""
+        with psycopg2.connect(**self.config) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO countries (name, lamin, lamax, lomin, lomax)
+                    VALUES (%s, %s, %s, %s, %s) ON CONFLICT (name) DO NOTHING
+                """,
+                    (name, bounds["lamin"], bounds["lamax"], bounds["lomin"], bounds["lomax"]),
+                )
+
     def save_snapshot(self, snapshot: dict[str, tuple[dict[str, float], list[tuple]]]) -> None:
         """Заменяет выборку целиком в одной транзакции после успешных запросов."""
         with psycopg2.connect(**self.config) as connection:
@@ -49,16 +61,21 @@ class Database:
                 cursor.execute("DELETE FROM country_aeroplanes")
                 cursor.execute("DELETE FROM aeroplanes")
                 for name, (bounds, planes) in snapshot.items():
-                    cursor.execute("""
+                    cursor.execute(
+                        """
                         INSERT INTO countries (name, lamin, lamax, lomin, lomax)
                         VALUES (%s, %s, %s, %s, %s)
                         ON CONFLICT (name) DO UPDATE SET lamin = EXCLUDED.lamin, lamax = EXCLUDED.lamax,
                             lomin = EXCLUDED.lomin, lomax = EXCLUDED.lomax RETURNING id
-                    """, (name, bounds["lamin"], bounds["lamax"], bounds["lomin"], bounds["lomax"]))
+                    """,
+                        (name, bounds["lamin"], bounds["lamax"], bounds["lomin"], bounds["lomax"]),
+                    )
                     country_id = cursor.fetchone()[0]
                     if not planes:
                         continue
-                    execute_values(cursor, """
+                    execute_values(
+                        cursor,
+                        """
                         INSERT INTO aeroplanes
                         (icao24, callsign, origin_country, longitude, latitude, baro_altitude, velocity, last_contact)
                         VALUES %s ON CONFLICT (icao24) DO UPDATE SET
@@ -68,7 +85,13 @@ class Database:
                         last_contact = EXCLUDED.last_contact
                         WHERE EXCLUDED.last_contact >= aeroplanes.last_contact
                             OR aeroplanes.last_contact IS NULL
-                    """, planes)
-                    execute_values(cursor, """
+                    """,
+                        planes,
+                    )
+                    execute_values(
+                        cursor,
+                        """
                         INSERT INTO country_aeroplanes (country_id, icao24) VALUES %s ON CONFLICT DO NOTHING
-                    """, [(country_id, plane[0]) for plane in planes])
+                    """,
+                        [(country_id, plane[0]) for plane in planes],
+                    )
