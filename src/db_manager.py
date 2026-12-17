@@ -35,8 +35,12 @@ class DBManager:
 
     def get_aeroplanes_with_higher_speed(self) -> list[tuple]:
         """Возвращает самолёты со скоростью выше средней."""
-        return self._fetch("SELECT * FROM aeroplanes WHERE velocity > (SELECT AVG(velocity) FROM aeroplanes) ORDER BY icao24")
+        return self._fetch(
+            "SELECT * FROM aeroplanes WHERE velocity > (SELECT AVG(velocity) FROM aeroplanes) ORDER BY icao24"
+        )
 
     def get_aeroplanes_with_keyword(self, keyword: str) -> list[tuple]:
         """Ищет буквальную подстроку в позывном без учёта регистра."""
-        return self._fetch("SELECT * FROM aeroplanes WHERE strpos(lower(callsign), lower(%s)) > 0 ORDER BY icao24", (keyword,))
+        return self._fetch(
+            "SELECT * FROM aeroplanes WHERE strpos(lower(callsign), lower(%s)) > 0 ORDER BY icao24", (keyword,)
+        )

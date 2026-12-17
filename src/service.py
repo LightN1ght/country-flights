@@ -3,7 +3,16 @@
 from src.api import APIError
 
 COUNTRIES = (
-    "Austria", "Belgium", "Czechia", "Denmark", "Germany", "Italy", "Netherlands", "Poland", "Portugal", "Switzerland"
+    "Austria",
+    "Belgium",
+    "Czechia",
+    "Denmark",
+    "Germany",
+    "Italy",
+    "Netherlands",
+    "Poland",
+    "Portugal",
+    "Switzerland",
 )
 
 
