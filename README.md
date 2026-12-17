@@ -8,7 +8,13 @@
 
 ## Установка и запуск
 
-Нужны Python 3.14, Poetry и работающий PostgreSQL. Создайте пустую базу `country_flights` и пользователя с правом создавать таблицы. Из корня проекта выполните:
+Нужны Python 3.14, Poetry и работающий PostgreSQL. Создайте пустую базу `country_flights` и пользователя с правом создавать таблицы. Например, подключившись к PostgreSQL с правом создания баз, выполните:
+
+```sql
+CREATE DATABASE country_flights;
+```
+
+Владелец базы может создавать таблицы. Если вы используете другого пользователя, заранее предоставьте ему права на подключение и создание объектов в схеме. Из корня проекта выполните:
 
 ```bash
 poetry install
@@ -30,6 +36,25 @@ poetry run python main.py
 OpenSky допускает анонимные запросы с ограничениями. Для авторизации API-клиента укажите обе переменные `OPENSKY_CLIENT_ID` и `OPENSKY_CLIENT_SECRET` в `.env`; создать их можно в аккаунте OpenSky. Лимиты и доступность сервиса зависят от OpenSky. Если один из двух параметров указан без другого, программа сообщит об ошибке.
 
 Данные границ: © OpenStreetMap contributors. Публичный Nominatim используется для однократного получения выбранных стран, с идентифицирующим User-Agent, интервалом между запросами и кешированием в базе. Не запускайте параллельно несколько экземпляров для первичной загрузки. У публичного сервера максимум один запрос в секунду и есть дополнительные ограничения; ознакомьтесь с [правилами Nominatim](https://operations.osmfoundation.org/policies/nominatim/). Для другого сервера можно задать `NOMINATIM_URL`. Источники: [Nominatim API](https://nominatim.org/release-docs/latest/api/Search/), [OpenSky REST API](https://openskynetwork.github.io/opensky-api/rest.html), [лицензия OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+### Что хранится в базе
+
+Таблица `countries` содержит название и координаты прямоугольника. В `aeroplanes` хранятся ICAO24, позывной, страна регистрации, координаты, барометрическая высота, скорость и время последнего контакта. `country_aeroplanes` связывает самолёты с областями поиска и позволяет учитывать пересечения. Поля, которые OpenSky не предоставил, могут быть пустыми.
+
+Вариант вызова методов после заполнения базы:
+
+```python
+from src.db_manager import DBManager
+
+manager = DBManager({"dbname": "country_flights", "user": "postgres", "password": "пароль", "host": "localhost", "port": "5432"})
+print(manager.get_countries_and_aeroplanes_count())
+print(manager.get_all_aeroplanes())
+print(manager.get_avg_speed())
+print(manager.get_aeroplanes_with_higher_speed())
+print(manager.get_aeroplanes_with_keyword("ACA"))
+```
+
+Для собственного запуска передайте настоящие параметры подключения безопасным способом, например через переменные окружения, как это делает `main.py`.
 
 ## Структура проекта
 
