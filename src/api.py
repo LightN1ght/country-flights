@@ -15,6 +15,8 @@ class APIError(RuntimeError):
 
 
 class AircraftAPI(ABC):
+    """Интерфейс получения границ и данных о самолётах."""
+
     @abstractmethod
     def get_country_bounds(self, country: str) -> dict[str, float]:
         """Возвращает координаты прямоугольника вокруг страны."""
@@ -33,6 +35,7 @@ class OpenSkyAircraftAPI(AircraftAPI):
         client_id: str | None = None,
         client_secret: str | None = None,
     ) -> None:
+        """Настраивает адрес геокодера и необязательные учётные данные OpenSky."""
         if bool(client_id) != bool(client_secret):
             raise APIError("Для входа в OpenSky укажите и идентификатор, и секрет клиента.")
 
@@ -101,6 +104,7 @@ class OpenSkyAircraftAPI(AircraftAPI):
         return states
 
     def _get_opensky_headers(self) -> dict[str, str]:
+        """Возвращает заголовок с токеном либо пустой словарь для анонимного доступа."""
         if not self._client_id or not self._client_secret:
             return {}
 
@@ -129,6 +133,7 @@ class OpenSkyAircraftAPI(AircraftAPI):
         headers: dict[str, str] | None = None,
         data: dict[str, str] | None = None,
     ) -> object:
+        """Отправляет запрос и преобразует ошибки сети и ответа в APIError."""
         try:
             response = requests.request(method, url, timeout=TIMEOUT, params=params, headers=headers, data=data)
             response.raise_for_status()
